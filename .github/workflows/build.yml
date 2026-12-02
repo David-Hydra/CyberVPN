@@ -1,0 +1,52 @@
+name: Build CyberVPN APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+
+    - name: Build libXray AAR (The 2dust Core)
+      run: |
+        # Install gomobile
+        go install golang.org/x/mobile/cmd/gomobile@latest
+        export PATH=$PATH:$(go env GOPATH)/bin
+        gomobile init
+
+        # Clone and build libXray
+        git clone https://github.com/XTLS/libXray.git
+        cd libXray
+        export ANDROID_HOME=$ANDROID_HOME
+        export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
+        python3 build/main.py android
+        mkdir -p ../app/libs
+        cp libXray.aar ../app/libs/
+
+    - name: Build APK with Gradle
+      run: |
+        chmod +x gradlew
+        ./gradlew assembleDebug
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: CyberVPN-Debug-APK
+        path: app/build/outputs/apk/debug/app-debug.apk
