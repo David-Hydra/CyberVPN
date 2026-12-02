@@ -8,7 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4
@@ -19,31 +18,11 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Setup Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: '1.22'
-
-    - name: Build libXray AAR (The 2dust Core)
-      run: |
-        # Install gomobile
-        go install golang.org/x/mobile/cmd/gomobile@latest
-        export PATH=$PATH:$(go env GOPATH)/bin
-        gomobile init
-
-        # Clone and build libXray
-        git clone https://github.com/XTLS/libXray.git
-        cd libXray
-        export ANDROID_HOME=$ANDROID_HOME
-        export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
-        python3 build/main.py android
-        mkdir -p ../app/libs
-        cp libXray.aar ../app/libs/
+    - name: Grant execute permission for gradlew
+      run: chmod +x gradlew
 
     - name: Build APK with Gradle
-      run: |
-        chmod +x gradlew
-        ./gradlew assembleDebug
+      run: ./gradlew assembleDebug
 
     - name: Upload APK
       uses: actions/upload-artifact@v4
